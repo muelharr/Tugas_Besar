@@ -16,6 +16,7 @@ class _FormStokPageState extends State<FormStokPage> {
   final _kodeBarangC = TextEditingController();
   final _namaBarangC = TextEditingController();
   final _jumlahC = TextEditingController();
+  final _stokMinC = TextEditingController(text: '10');
   late String _kodeGudang;
 
   @override
@@ -29,6 +30,7 @@ class _FormStokPageState extends State<FormStokPage> {
     _kodeBarangC.dispose();
     _namaBarangC.dispose();
     _jumlahC.dispose();
+    _stokMinC.dispose();
     super.dispose();
   }
 
@@ -37,12 +39,12 @@ class _FormStokPageState extends State<FormStokPage> {
     return null;
   }
 
-  String? _validasiJumlah(String? v) {
-    final dasar = _wajib(v, 'Jumlah');
+  String? _validasiAngkaNonNegatif(String? v, String label) {
+    final dasar = _wajib(v, label);
     if (dasar != null) return dasar;
     final angka = int.tryParse(v!.trim());
-    if (angka == null) return 'Jumlah harus berupa angka bulat';
-    if (angka < 0) return 'Jumlah tidak boleh bernilai negatif';
+    if (angka == null) return '$label harus berupa angka bulat';
+    if (angka < 0) return '$label tidak boleh bernilai negatif';
     return null;
   }
 
@@ -54,7 +56,9 @@ class _FormStokPageState extends State<FormStokPage> {
       namaBarang: _namaBarangC.text.trim(),
       kodeGudang: _kodeGudang,
       jumlah: int.parse(_jumlahC.text.trim()),
+      stokMinimum: int.parse(_stokMinC.text.trim()),
       diperbaruiPada: DateTime.now(),
+      tersinkron: false,
     );
 
     Navigator.pop(context, stok);
@@ -118,7 +122,21 @@ class _FormStokPageState extends State<FormStokPage> {
               ),
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              validator: _validasiJumlah,
+              validator: (v) => _validasiAngkaNonNegatif(v, 'Jumlah'),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _stokMinC,
+              decoration: const InputDecoration(
+                labelText: 'Ambang Stok Minimum',
+                hintText: 'Default: 10',
+                helperText: 'Status menjadi Menipis bila jumlah <= ambang ini',
+                border: OutlineInputBorder(),
+              ),
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              validator: (v) =>
+                  _validasiAngkaNonNegatif(v, 'Ambang stok minimum'),
             ),
             const SizedBox(height: 24),
             FilledButton(

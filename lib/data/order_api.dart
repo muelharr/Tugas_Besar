@@ -13,11 +13,32 @@ class GagalApi implements Exception {
 }
 
 class OrderApi {
-  static const _basis = 'https://jsonplaceholder.typicode.com';
+  static const _basisDefault = 'https://jsonplaceholder.typicode.com';
+  static const _basisEnv = String.fromEnvironment(
+    'API_BASE',
+    defaultValue: _basisDefault,
+  );
   static const _batasWaktu = Duration(seconds: 12);
 
   final http.Client _client;
-  OrderApi({http.Client? client}) : _client = client ?? http.Client();
+  final String _basis;
+
+  OrderApi({http.Client? client, String? baseUrl})
+    : _client = client ?? http.Client(),
+      _basis = _normalisasiBasis(baseUrl ?? _basisEnv);
+
+  /// Alamat dasar API aktif (HTTPS).
+  String get basisUrl => _basis;
+
+  static String _normalisasiBasis(String mentah) {
+    final bersih = mentah.trim().replaceAll(RegExp(r'/+$'), '');
+    if (bersih.isEmpty) return _basisDefault;
+    final uri = Uri.tryParse(bersih);
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+      return _basisDefault;
+    }
+    return bersih;
+  }
 
   Future<List<Order>> ambilDaftar({int limit = 10}) async {
     final url = Uri.parse('$_basis/posts?_limit=$limit');
@@ -41,6 +62,8 @@ class OrderApi {
       }
     } on SocketException {
       throw GagalApi('Tidak ada koneksi internet');
+    } on http.ClientException {
+      throw GagalApi('Tidak ada koneksi internet atau server tidak dapat dijangkau');
     } on TimeoutException {
       throw GagalApi('Waktu tunggu habis, periksa jaringan Anda');
     } on FormatException {
@@ -61,12 +84,21 @@ class OrderApi {
 
       if (res.statusCode == 201 || res.statusCode == 200) {
         return Order.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+      } else if (res.statusCode >= 500) {
+        throw GagalApi(
+          'Server sedang bermasalah, coba beberapa saat lagi',
+          kode: res.statusCode,
+        );
       }
       throw GagalApi('Gagal mengirim order', kode: res.statusCode);
     } on SocketException {
       throw GagalApi('Tidak ada koneksi internet');
+    } on http.ClientException {
+      throw GagalApi('Tidak ada koneksi internet atau server tidak dapat dijangkau');
     } on TimeoutException {
       throw GagalApi('Waktu tunggu habis saat mengirim order');
+    } on FormatException {
+      throw GagalApi('Format respons server tidak sesuai');
     }
   }
 
@@ -98,6 +130,8 @@ class OrderApi {
       }
     } on SocketException {
       throw GagalApi('Tidak ada koneksi internet');
+    } on http.ClientException {
+      throw GagalApi('Tidak ada koneksi internet atau server tidak dapat dijangkau');
     } on TimeoutException {
       throw GagalApi('Waktu tunggu habis saat memperbarui order');
     } on FormatException {
@@ -124,6 +158,8 @@ class OrderApi {
       }
     } on SocketException {
       throw GagalApi('Tidak ada koneksi internet');
+    } on http.ClientException {
+      throw GagalApi('Tidak ada koneksi internet atau server tidak dapat dijangkau');
     } on TimeoutException {
       throw GagalApi('Waktu tunggu habis saat menghapus order');
     }
