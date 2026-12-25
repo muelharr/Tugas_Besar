@@ -7,6 +7,7 @@ import 'order_page.dart';
 import 'peta_armada_page.dart';
 import 'pindai_page.dart';
 import 'profil_pengaturan_page.dart';
+import 'simulasi_layanan_page.dart';
 import 'stok_page.dart';
 
 class MainShellPage extends StatefulWidget {
@@ -81,8 +82,7 @@ class _MainShellPageState extends State<MainShellPage> {
       context,
       MaterialPageRoute(
         builder: (_) =>
-            widget.halamanSimulasiLayanan ??
-            const _PlaceholderSimulasiLayananPage(),
+            widget.halamanSimulasiLayanan ?? const SimulasiLayananPage(),
       ),
     );
   }
@@ -385,7 +385,6 @@ class _LayananPetaTab extends StatelessWidget {
                         judul: 'Simulasi Tarif Multi-Moda',
                         deskripsi:
                             'Perbandingan tarif Truk, Kereta Api, Kapal, dan Udara beserta estimasi hari.',
-                        badge: 'Segera Hadir',
                         onTap: onBukaSimulasi,
                       ),
                       Divider(height: 1, indent: 68, color: warnaBorder),
@@ -416,66 +415,6 @@ class _LayananPetaTab extends StatelessWidget {
                     deskripsi:
                         'Kelola nama petugas, tema aplikasi, dan token sesi terenkripsi.',
                     onTap: onBukaProfil,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PlaceholderSimulasiLayananPage extends StatelessWidget {
-  const _PlaceholderSimulasiLayananPage();
-
-  @override
-  Widget build(BuildContext context) {
-    final gelap = Theme.of(context).brightness == Brightness.dark;
-    final warnaTeksUtama = gelap
-        ? const Color(0xFFF8FAFC)
-        : const Color(0xFF0F172A);
-    final warnaTeksSekunder = gelap
-        ? const Color(0xFF94A3B8)
-        : const Color(0xFF475569);
-    final warnaAksen = gelap
-        ? const Color(0xFF60A5FA)
-        : const Color(0xFF1D4ED8);
-
-    return Scaffold(
-      appBar: AppBar(title: const Text('Simulasi Tarif Multi-Moda')),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.calculate_outlined, size: 56, color: warnaAksen),
-                const SizedBox(height: 16),
-                Text(
-                  'Integrasi Simulasi Multi-Moda (Samuel)',
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: warnaTeksUtama,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Halaman ini merupakan penampung sementara hingga cabang fitur/layanan-multimoda digabungkan ke cabang dev.',
-                  style: TextStyle(fontSize: 13, color: warnaTeksSekunder),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 20),
-                SizedBox(
-                  height: 48,
-                  child: FilledButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Kembali'),
                   ),
                 ),
               ],

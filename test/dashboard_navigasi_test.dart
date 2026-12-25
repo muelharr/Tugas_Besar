@@ -777,10 +777,10 @@ void main() {
           await tester.tap(find.text('Simulasi Tarif Multi-Moda'));
           await tester.pumpAndSettle();
           expect(
-            find.textContaining('Integrasi Simulasi Multi-Moda'),
+            find.text('Simulasi Layanan Multi-Moda'),
             findsOneWidget,
           );
-          await tester.tap(find.widgetWithText(FilledButton, 'Kembali'));
+          await tester.pageBack();
           await tester.pumpAndSettle();
           expect(find.text('Simulasi Tarif Multi-Moda'), findsOneWidget);
           expect(tester.takeException(), isNull);

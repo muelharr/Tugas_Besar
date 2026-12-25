@@ -2,18 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../data/data_contoh.dart';
 import '../data/pengiriman_repository.dart';
+import '../layanan/layanan_pengiriman.dart';
 import '../model/barang.dart';
 import '../model/pelanggan.dart';
 import '../model/pengiriman.dart';
+import 'simulasi_layanan_page.dart';
 
 class FormPengirimanPage extends StatefulWidget {
   final List<String>? daftarResiAda;
   final PengirimanRepository? repository;
+  final HasilSimulasiLayanan? hasilSimulasi;
 
   const FormPengirimanPage({
     super.key,
     this.daftarResiAda,
     this.repository,
+    this.hasilSimulasi,
   });
 
   @override
@@ -33,9 +37,56 @@ class _FormPengirimanPageState extends State<FormPengirimanPage> {
   String _kotaTujuan = 'Surabaya';
   DateTime _tanggalKirim = DateTime.now();
   bool _sedangMenyimpan = false;
+  HasilSimulasiLayanan? _hasilSimulasi;
+
+  static const _daftarKota = [
+    'Surabaya',
+    'Makassar',
+    'Medan',
+    'Denpasar',
+    'Jayapura',
+  ];
 
   PengirimanRepository get _repo =>
       widget.repository ?? PengirimanRepository.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _hasilSimulasi = widget.hasilSimulasi;
+    final kota = _hasilSimulasi?.kotaTujuan;
+    if (kota != null && _daftarKota.contains(kota)) {
+      _kotaTujuan = kota;
+    }
+    final berat = _hasilSimulasi?.beratKg;
+    if (berat != null && berat > 0) {
+      _beratC.text = berat.toStringAsFixed(1);
+    }
+  }
+
+  Future<void> _bukaSimulasi() async {
+    final beratAwal = double.tryParse(_beratC.text.trim().replaceAll(',', '.'));
+    final hasil = await Navigator.push<HasilSimulasiLayanan>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SimulasiLayananPage(
+          modePilih: true,
+          kotaTujuanAwal: _kotaTujuan,
+          beratAwalKg: beratAwal,
+        ),
+      ),
+    );
+    if (!mounted || hasil == null) return;
+    setState(() {
+      _hasilSimulasi = hasil;
+      if (hasil.kotaTujuan != null && _daftarKota.contains(hasil.kotaTujuan)) {
+        _kotaTujuan = hasil.kotaTujuan!;
+      }
+      if (hasil.beratKg != null && hasil.beratKg! > 0) {
+        _beratC.text = hasil.beratKg!.toStringAsFixed(1);
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -156,6 +207,8 @@ class _FormPengirimanPageState extends State<FormPengirimanPage> {
           alamat: _alamatC.text.trim(),
         ),
         status: 'Menunggu Pickup',
+        kodeModa: _hasilSimulasi?.kodeLayanan,
+        ongkosKirim: _hasilSimulasi?.totalTarif,
       );
 
       await _repo.simpan(pengiriman);
@@ -325,7 +378,76 @@ class _FormPengirimanPageState extends State<FormPengirimanPage> {
                 style: const TextStyle(fontSize: 14),
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
+            if (_hasilSimulasi != null)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: skema.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(color: skema.outline),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.local_shipping_outlined,
+                      size: 20,
+                      color: skema.primary,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${_hasilSimulasi!.kodeLayanan} · '
+                            '${_hasilSimulasi!.estimasiHari} hari',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: skema.onSurface,
+                            ),
+                          ),
+                          Text(
+                            formatRupiah(_hasilSimulasi!.totalTarif),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: skema.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _bukaSimulasi,
+                      child: const Text('Ubah Moda'),
+                    ),
+                  ],
+                ),
+              )
+            else
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: skema.onSurface,
+                  backgroundColor: skema.surfaceContainerLow,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  side: BorderSide(color: skema.outline),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 12,
+                    horizontal: 16,
+                  ),
+                  alignment: Alignment.centerLeft,
+                ),
+                onPressed: _bukaSimulasi,
+                icon: const Icon(Icons.calculate_outlined, size: 18),
+                label: const Text('Hitung Tarif & Pilih Moda'),
+              ),
+            const SizedBox(height: 12),
             FilledButton(
               style: FilledButton.styleFrom(
                 backgroundColor: skema.primary,

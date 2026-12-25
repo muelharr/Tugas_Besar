@@ -87,17 +87,111 @@ class PengirimanUdara extends LayananPengiriman with Terlacak, Terasuransi {
     this.volumeM3 = 0.5,
   });
 
+  double get beratVolumetrik => volumeM3 * 167;
+
+  double get beratTertagih =>
+      beratKg > beratVolumetrik ? beratKg : beratVolumetrik;
+
   @override
   double hitungTarif() {
-    final beratVolumetrik = volumeM3 * 167;
-    final beratEfektif = beratKg > beratVolumetrik ? beratKg : beratVolumetrik;
     const tarifDasarPerKm = 6500;
     const tarifPerKg = 4000;
     const biayaBandara = 650000;
 
-    return (jarakKm * tarifDasarPerKm) + (beratEfektif * tarifPerKg) + biayaBandara;
+    return (jarakKm * tarifDasarPerKm) + (beratTertagih * tarifPerKg) + biayaBandara;
   }
 
   @override
   int estimasiHari() => (jarakKm / 1500).ceil();
 }
+
+class RuteDefault {
+  final String kota;
+  final double jarakKm;
+  final String stasiunTujuan;
+  final String bandara;
+
+  const RuteDefault({
+    required this.kota,
+    required this.jarakKm,
+    required this.stasiunTujuan,
+    required this.bandara,
+  });
+}
+
+const List<RuteDefault> daftarRuteDefault = [
+  RuteDefault(
+    kota: 'Surabaya',
+    jarakKm: 780,
+    stasiunTujuan: 'Pasar Turi',
+    bandara: 'Bandara Juanda (SUB)',
+  ),
+  RuteDefault(
+    kota: 'Makassar',
+    jarakKm: 1450,
+    stasiunTujuan: 'Kargo Pelabuhan',
+    bandara: 'Bandara Hasanuddin (UPG)',
+  ),
+  RuteDefault(
+    kota: 'Medan',
+    jarakKm: 1850,
+    stasiunTujuan: 'Belawan Cargo',
+    bandara: 'Bandara Kualanamu (KNO)',
+  ),
+  RuteDefault(
+    kota: 'Denpasar',
+    jarakKm: 1050,
+    stasiunTujuan: 'Gilimanuk Cargo',
+    bandara: 'Bandara Ngurah Rai (DPS)',
+  ),
+  RuteDefault(
+    kota: 'Jayapura',
+    jarakKm: 3600,
+    stasiunTujuan: 'Pelabuhan Jayapura',
+    bandara: 'Bandara Sentani (DJJ)',
+  ),
+];
+
+RuteDefault cariRuteDefault(String kota) {
+  for (final rute in daftarRuteDefault) {
+    if (rute.kota == kota) return rute;
+  }
+  return daftarRuteDefault.first;
+}
+
+List<LayananPengiriman> bangunDaftarModa({
+  required double jarakKm,
+  required double beratKg,
+  required double volumeM3,
+  required RuteDefault rute,
+  bool trukEkspres = false,
+  bool kapalPetiKemas = true,
+}) => [
+  PengirimanTruk(
+    kodeLayanan: trukEkspres ? 'TRK-EXP' : 'TRK-REG',
+    jarakKm: jarakKm,
+    beratKg: beratKg,
+    ekspres: trukEkspres,
+  ),
+  PengirimanKeretaApi(
+    kodeLayanan: 'KA-CARGO',
+    jarakKm: jarakKm,
+    beratKg: beratKg,
+    stasiunAsal: 'Kiaracondong',
+    stasiunTujuan: rute.stasiunTujuan,
+  ),
+  PengirimanKapal(
+    kodeLayanan: kapalPetiKemas ? 'KPL-PETI' : 'KPL-NON',
+    jarakKm: jarakKm,
+    beratKg: beratKg,
+    volumeM3: volumeM3,
+    petiKemas: kapalPetiKemas,
+  ),
+  PengirimanUdara(
+    kodeLayanan: 'UDR-KRG',
+    jarakKm: jarakKm,
+    beratKg: beratKg,
+    bandara: rute.bandara,
+    volumeM3: volumeM3,
+  ),
+];
