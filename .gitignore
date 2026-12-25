@@ -44,7 +44,8 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
-# Dokumen lokal
+# Dokumen lokal & graphify
 *.docx
 *.md
 !/README.md
+graphify-out/
