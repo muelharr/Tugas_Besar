@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import '../data/data_contoh.dart';
+import '../data/order_cache.dart';
+import '../data/pengiriman_repository.dart';
+import '../data/preferensi.dart';
+import '../data/stok_repository.dart';
 import '../model/pengiriman.dart';
 import 'daftar_pengiriman_page.dart';
 import 'dashboard_page.dart';
@@ -14,6 +18,10 @@ class MainShellPage extends StatefulWidget {
   final bool modeGelap;
   final ValueChanged<bool>? onUbahModeGelap;
   final Future<DataDashboard> Function()? sumberDataDashboard;
+  final Preferensi? preferensi;
+  final PengirimanRepository? pengirimanRepo;
+  final StokRepository? stokRepo;
+  final OrderCache? orderCache;
   final Widget? halamanPengiriman;
   final Widget? halamanStok;
   final Widget? halamanSimulasiLayanan;
@@ -24,6 +32,10 @@ class MainShellPage extends StatefulWidget {
     required this.modeGelap,
     this.onUbahModeGelap,
     this.sumberDataDashboard,
+    this.preferensi,
+    this.pengirimanRepo,
+    this.stokRepo,
+    this.orderCache,
     this.halamanPengiriman,
     this.halamanStok,
     this.halamanSimulasiLayanan,
@@ -49,16 +61,28 @@ class _MainShellPageState extends State<MainShellPage> {
     });
   }
 
-  void _bukaPetaArmada() {
-    Navigator.push<void>(
+  Future<void> _bukaPetaArmada() async {
+    List<Pengiriman> daftar;
+    if (widget.daftarPengirimanPeta != null) {
+      daftar = widget.daftarPengirimanPeta!;
+    } else {
+      try {
+        final repo = widget.pengirimanRepo ?? PengirimanRepository.instance;
+        await repo.isiDataAwalJikaKosong();
+        daftar = await repo.ambilSemua();
+      } catch (_) {
+        daftar = List<Pengiriman>.from(dataPengiriman);
+      }
+    }
+    if (!mounted) return;
+    await Navigator.push<void>(
       context,
       MaterialPageRoute(
-        builder: (_) => PetaArmadaPage(
-          daftarPengiriman:
-              widget.daftarPengirimanPeta ?? List<Pengiriman>.from(dataPengiriman),
-        ),
+        builder: (_) => PetaArmadaPage(daftarPengiriman: daftar),
       ),
     );
+    if (!mounted) return;
+    setState(() => _refreshDashboard++);
   }
 
   Future<void> _bukaPindai() async {
@@ -70,21 +94,25 @@ class _MainShellPageState extends State<MainShellPage> {
     setState(() => _refreshDashboard++);
   }
 
-  void _bukaOrderWeb() {
-    Navigator.push<void>(
+  Future<void> _bukaOrderWeb() async {
+    await Navigator.push<void>(
       context,
       MaterialPageRoute(builder: (_) => const OrderPage()),
     );
+    if (!mounted) return;
+    setState(() => _refreshDashboard++);
   }
 
-  void _bukaSimulasiLayanan() {
-    Navigator.push<void>(
+  Future<void> _bukaSimulasiLayanan() async {
+    await Navigator.push<void>(
       context,
       MaterialPageRoute(
         builder: (_) =>
             widget.halamanSimulasiLayanan ?? const SimulasiLayananPage(),
       ),
     );
+    if (!mounted) return;
+    setState(() => _refreshDashboard++);
   }
 
   Future<void> _bukaProfil() async {
@@ -111,6 +139,10 @@ class _MainShellPageState extends State<MainShellPage> {
           modeGelap: widget.modeGelap,
           onUbahModeGelap: widget.onUbahModeGelap,
           sumberData: widget.sumberDataDashboard,
+          preferensi: widget.preferensi,
+          pengirimanRepo: widget.pengirimanRepo,
+          stokRepo: widget.stokRepo,
+          orderCache: widget.orderCache,
           refreshSignal: _refreshDashboard,
           onBukaPengiriman: () => _pilihTab(1),
           onBukaStok: () => _pilihTab(2),

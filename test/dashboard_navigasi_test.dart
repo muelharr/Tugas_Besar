@@ -4,11 +4,16 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sembast/sembast_memory.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:silog_app/data/order_cache.dart';
+import 'package:silog_app/data/pengiriman_repository.dart';
 import 'package:silog_app/data/penyimpanan_aman.dart';
 import 'package:silog_app/data/preferensi.dart';
+import 'package:silog_app/data/stok_repository.dart';
 import 'package:silog_app/model/barang.dart';
 import 'package:silog_app/model/gudang.dart';
+import 'package:silog_app/model/order.dart';
 import 'package:silog_app/model/pelanggan.dart';
 import 'package:silog_app/model/pengiriman.dart';
 import 'package:silog_app/model/stok.dart';
@@ -787,5 +792,176 @@ void main() {
         },
       );
     }
+  });
+
+  group('Integrasi Repositori Dashboard & Peta', () {
+    Future<void> tungguDanPompa(WidgetTester tester) async {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 120)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    test('kapasitasUntukGudang mengembalikan kapasitas sesuai kode gudang', () {
+      expect(kapasitasUntukGudang('GD-BDG'), equals(1000));
+      expect(kapasitasUntukGudang('GD-JKT'), equals(1500));
+      expect(kapasitasUntukGudang('GD-SBY'), equals(1200));
+      expect(kapasitasUntukGudang('GD-MKS'), equals(800));
+      expect(kapasitasUntukGudang('GD-XXX'), equals(1000));
+    });
+
+    testWidgets(
+      'DashboardPage membaca data aktual dari PengirimanRepository, StokRepository, dan OrderCache',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        SharedPreferences.setMockInitialValues({
+          'nama_petugas': 'Dika',
+          'gudang_terakhir': 'GD-JKT',
+        });
+
+        final db = (await tester.runAsync(
+          () => databaseFactoryMemory.openDatabase(
+            'uji_dashboard_${DateTime.now().microsecondsSinceEpoch}.db',
+          ),
+        ))!;
+        addTearDown(() => db.close());
+
+        final pengirimanRepo = PengirimanRepository.denganDatabase(db);
+        final stokRepo = StokRepository.denganDatabase(db);
+        final orderCache = OrderCache.denganDatabase(db);
+
+        await tester.runAsync(() async {
+          await pengirimanRepo.simpan(
+            _buatPengiriman(
+              resi: 'SLG-2026-8801',
+              status: 'Diterima',
+              harga: 500000,
+              jumlah: 3,
+            ),
+          );
+          await stokRepo.simpan(
+            Stok(
+              kodeBarang: 'B-01',
+              namaBarang: 'Kardus Besar',
+              kodeGudang: 'GD-JKT',
+              jumlah: 8,
+              stokMinimum: 12,
+              diperbaruiPada: DateTime(2026, 12, 30),
+              tersinkron: false,
+            ),
+          );
+          await stokRepo.simpan(
+            Stok(
+              kodeBarang: 'B-02',
+              namaBarang: 'Lakban Bening',
+              kodeGudang: 'GD-JKT',
+              jumlah: 50,
+              stokMinimum: 10,
+              diperbaruiPada: DateTime(2026, 12, 30),
+              tersinkron: true,
+            ),
+          );
+          await orderCache.tambahOrderTertunda(
+            Order(
+              idPelanggan: 7,
+              judul: 'Order Offline Uji',
+              keterangan: 'Menunggu jaringan',
+            ),
+          );
+        });
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData.light(useMaterial3: true),
+            home: DashboardPage(
+              modeGelap: false,
+              preferensi: Preferensi(),
+              pengirimanRepo: pengirimanRepo,
+              stokRepo: stokRepo,
+              orderCache: orderCache,
+            ),
+          ),
+        );
+        await tungguDanPompa(tester);
+
+        expect(find.text('Halo, Dika'), findsOneWidget);
+        expect(find.text('GD-JKT'), findsOneWidget);
+        expect(find.text('Rp1.500.000'), findsOneWidget);
+        expect(find.text('Total Pengiriman'), findsOneWidget);
+        expect(find.text('1'), findsNWidgets(2)); // Total Pengiriman + Stok Kritis
+        expect(find.text('2'), findsOneWidget); // 1 stok belum sync + 1 order tertunda
+        expect(find.text('Menunggu kirim ke API'), findsOneWidget);
+        expect(find.text('58 / 1500 unit'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'MainShellPage membuka PetaArmadaPage dengan pin Diterima dari PengirimanRepository',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        SharedPreferences.setMockInitialValues({
+          'nama_petugas': 'Dika',
+          'gudang_terakhir': 'GD-BDG',
+        });
+
+        final db = (await tester.runAsync(
+          () => databaseFactoryMemory.openDatabase(
+            'uji_peta_${DateTime.now().microsecondsSinceEpoch}.db',
+          ),
+        ))!;
+        addTearDown(() => db.close());
+
+        final pengirimanRepo = PengirimanRepository.denganDatabase(db);
+        final stokRepo = StokRepository.denganDatabase(db);
+        final orderCache = OrderCache.denganDatabase(db);
+
+        await tester.runAsync(
+          () => pengirimanRepo.simpan(
+            _buatPengiriman(
+              resi: 'SLG-2026-9001',
+              status: 'Diterima',
+            )
+              ..latitudeDiterima = -6.8842
+              ..longitudeDiterima = 107.5731,
+          ),
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData.light(useMaterial3: true),
+            home: MainShellPage(
+              modeGelap: false,
+              preferensi: Preferensi(),
+              pengirimanRepo: pengirimanRepo,
+              stokRepo: stokRepo,
+              orderCache: orderCache,
+              halamanPengiriman: const Scaffold(
+                body: Center(child: Text('Stub Pengiriman')),
+              ),
+              halamanStok: const Scaffold(
+                body: Center(child: Text('Stub Stok')),
+              ),
+            ),
+          ),
+        );
+        await tungguDanPompa(tester);
+
+        await tester.ensureVisible(find.text('Peta Armada'));
+        await tester.tap(find.text('Peta Armada'));
+        await tungguDanPompa(tester);
+
+        expect(find.text('Titik Diterima (1)'), findsOneWidget);
+        expect(find.text('SLG-2026-9001'), findsOneWidget);
+      },
+    );
   });
 }

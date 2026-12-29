@@ -1,11 +1,27 @@
 import 'package:flutter/material.dart';
 import '../data/data_contoh.dart';
+import '../data/order_cache.dart';
+import '../data/pengiriman_repository.dart';
 import '../data/preferensi.dart';
 import '../data/stok_repository.dart';
 import '../model/pengiriman.dart';
 import '../model/stok.dart';
 import '../widget/grafik_distribusi_card.dart';
 import 'profil_pengaturan_page.dart';
+
+/// Kapasitas penyimpanan per kode gudang (dalam unit barang).
+const Map<String, int> kapasitasGudangMap = {
+  'GD-BDG': 1000,
+  'GD-JKT': 1500,
+  'GD-SBY': 1200,
+  'GD-MKS': 800,
+};
+
+/// Mengembalikan kapasitas gudang sesuai [kodeGudang], dengan fallback ke
+/// kapasitas Gudang Utama Bandung jika kode belum terdaftar.
+int kapasitasUntukGudang(String kodeGudang) =>
+    kapasitasGudangMap[kodeGudang.trim().toUpperCase()] ??
+    gudangBandung.kapasitas;
 
 /// Ringkasan data operasional yang ditampilkan pada layar Beranda (Dashboard).
 class DataDashboard {
@@ -15,6 +31,7 @@ class DataDashboard {
   final List<Stok> daftarStok;
   final int kapasitasGudang;
   final int ambangStokKritis;
+  final int? jumlahStokKritis;
   final int jumlahAntreanSinkron;
   final bool sinkronisasiTerhubung;
 
@@ -25,6 +42,7 @@ class DataDashboard {
     required this.daftarStok,
     this.kapasitasGudang = 1000,
     this.ambangStokKritis = 10,
+    this.jumlahStokKritis,
     this.jumlahAntreanSinkron = 0,
     this.sinkronisasiTerhubung = false,
   });
@@ -37,7 +55,7 @@ class DataDashboard {
   int get totalStok => daftarStok.fold(0, (total, s) => total + s.jumlah);
 
   int get stokKritis =>
-      daftarStok.where((s) => s.jumlah <= ambangStokKritis).length;
+      jumlahStokKritis ?? daftarStok.where((s) => s.isKritis).length;
 
   bool get kosong => daftarPengiriman.isEmpty && daftarStok.isEmpty;
 
@@ -52,6 +70,10 @@ class DashboardPage extends StatefulWidget {
   final bool modeGelap;
   final ValueChanged<bool>? onUbahModeGelap;
   final Future<DataDashboard> Function()? sumberData;
+  final Preferensi? preferensi;
+  final PengirimanRepository? pengirimanRepo;
+  final StokRepository? stokRepo;
+  final OrderCache? orderCache;
   final VoidCallback? onBukaPengiriman;
   final VoidCallback? onBukaStok;
   final VoidCallback? onBukaPeta;
@@ -65,6 +87,10 @@ class DashboardPage extends StatefulWidget {
     required this.modeGelap,
     this.onUbahModeGelap,
     this.sumberData,
+    this.preferensi,
+    this.pengirimanRepo,
+    this.stokRepo,
+    this.orderCache,
     this.onBukaPengiriman,
     this.onBukaStok,
     this.onBukaPeta,
@@ -79,12 +105,19 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
-  final _pref = Preferensi();
+  late final Preferensi _pref;
+  late final PengirimanRepository _pengirimanRepo;
+  late final StokRepository _stokRepo;
+  late final OrderCache _orderCache;
   late Future<DataDashboard> _future;
 
   @override
   void initState() {
     super.initState();
+    _pref = widget.preferensi ?? Preferensi();
+    _pengirimanRepo = widget.pengirimanRepo ?? PengirimanRepository.instance;
+    _stokRepo = widget.stokRepo ?? StokRepository.instance;
+    _orderCache = widget.orderCache ?? OrderCache.instance;
     _future = _ambilData();
   }
 
@@ -100,17 +133,26 @@ class _DashboardPageState extends State<DashboardPage> {
     if (widget.sumberData != null) {
       return widget.sumberData!();
     }
+    await _pengirimanRepo.isiDataAwalJikaKosong();
     final nama = await _pref.ambilPetugas();
     final gudang = await _pref.ambilGudangTerakhir();
-    final stok = await StokRepository.instance.ambilSemua(kodeGudang: gudang);
+    final daftarPengiriman = await _pengirimanRepo.ambilSemua();
+    final stok = await _stokRepo.ambilSemua(kodeGudang: gudang);
+    final jumlahStokKritis = await _stokRepo.hitungStokKritis(gudang);
+    final stokBelumTersinkron = await _stokRepo.hitungBelumTersinkron();
+    final orderTertunda = await _orderCache.hitungOrderTertunda();
+
     return DataDashboard(
       namaPetugas: (nama == null || nama.trim().isEmpty)
           ? 'Petugas'
           : nama.trim(),
       kodeGudang: gudang,
-      daftarPengiriman: List<Pengiriman>.from(dataPengiriman),
+      daftarPengiriman: daftarPengiriman,
       daftarStok: stok,
-      kapasitasGudang: gudangBandung.kapasitas,
+      kapasitasGudang: kapasitasUntukGudang(gudang),
+      jumlahStokKritis: jumlahStokKritis,
+      jumlahAntreanSinkron: stokBelumTersinkron + orderTertunda,
+      sinkronisasiTerhubung: true,
     );
   }
 
@@ -340,7 +382,7 @@ class _DashboardPageState extends State<DashboardPage> {
             _KpiCardData(
               label: 'Stok Kritis',
               nilai: '${data.stokKritis}',
-              sublabel: 'Jumlah <= ${data.ambangStokKritis} unit',
+              sublabel: 'Di bawah stok minimum',
               ikon: Icons.warning_amber_rounded,
               warnaIkon: data.stokKritis > 0 ? warnaKritis : warnaAman,
               onTap: widget.onBukaStok,
