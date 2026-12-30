@@ -158,7 +158,7 @@ class _MainShellPageState extends State<MainShellPage> {
               onUbahModeGelap: widget.onUbahModeGelap,
             );
       case 2:
-        return widget.halamanStok ?? const StokPage();
+        return widget.halamanStok ?? StokPage(aktif: _indeksTab == 2);
       case 3:
       default:
         return _LayananPetaTab(

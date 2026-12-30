@@ -143,6 +143,7 @@ class _PindaiPageState extends State<PindaiPage> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'fab_pindai',
         onPressed: () => Navigator.pop(context, _hasilPindai),
         icon: const Icon(Icons.check),
         label: const Text('Selesai'),

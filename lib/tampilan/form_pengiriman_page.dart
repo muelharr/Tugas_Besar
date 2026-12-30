@@ -208,6 +208,7 @@ class _FormPengirimanPageState extends State<FormPengirimanPage> {
         ),
         status: 'Menunggu Pickup',
         kodeModa: _hasilSimulasi?.kodeLayanan,
+        estimasiHari: _hasilSimulasi?.estimasiHari,
         ongkosKirim: _hasilSimulasi?.totalTarif,
       );
 

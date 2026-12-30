@@ -494,6 +494,7 @@ void main() {
         ),
         status: 'Dalam Perjalanan',
         kodeModa: 'TRUK-EXP',
+        estimasiHari: 3,
         ongkosKirim: 325000,
       );
 
@@ -506,6 +507,7 @@ void main() {
 
       // Moda dan ongkos kirim tampil di detail pengiriman
       expect(find.text('TRUK-EXP'), findsOneWidget);
+      expect(find.text('9 Oktober 2026'), findsOneWidget);
       expect(find.text('Rp325.000'), findsOneWidget);
 
       // Timeline 4 tahap tampil dengan indikator Aktif pada status saat ini

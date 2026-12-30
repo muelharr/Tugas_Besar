@@ -288,6 +288,7 @@ class _DaftarPengirimanPageState extends State<DaftarPengirimanPage> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'fab_pengiriman',
         onPressed: _bukaFormulir,
         backgroundColor: skema.primary,
         foregroundColor: skema.onPrimary,

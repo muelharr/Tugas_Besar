@@ -18,6 +18,7 @@ class Pengiriman {
   Uint8List? fotoBuktiBytes;
   String? namaFotoBukti;
   String? kodeModa;
+  final int? estimasiHari;
   double? ongkosKirim;
   final Map<String, DateTime> _riwayatWaktuStatus;
 
@@ -35,6 +36,7 @@ class Pengiriman {
     this.fotoBuktiBytes,
     this.namaFotoBukti,
     this.kodeModa,
+    this.estimasiHari,
     this.ongkosKirim,
     Map<String, DateTime>? riwayatWaktuStatus,
   }) : _status = status,
@@ -50,6 +52,7 @@ class Pengiriman {
     required this.jumlah,
     this.pelanggan,
     this.kodeModa,
+    this.estimasiHari,
     this.ongkosKirim,
   }) : tanggalKirim = DateTime.now(),
        _status = 'Menunggu Pickup',
@@ -104,6 +107,7 @@ class Pengiriman {
         fotoBuktiBytes != null ? base64Encode(fotoBuktiBytes!) : null,
     'namaFotoBukti': namaFotoBukti,
     'kodeModa': kodeModa,
+    'estimasiHari': estimasiHari,
     'ongkosKirim': ongkosKirim,
     'riwayatWaktuStatus': _riwayatWaktuStatus.map(
       (k, v) => MapEntry(k, v.toIso8601String()),
@@ -131,6 +135,7 @@ class Pengiriman {
       fotoBuktiBytes: fotoBase64 != null ? base64Decode(fotoBase64) : null,
       namaFotoBukti: map['namaFotoBukti'] as String?,
       kodeModa: map['kodeModa'] as String?,
+      estimasiHari: map['estimasiHari'] as int?,
       ongkosKirim: (map['ongkosKirim'] as num?)?.toDouble(),
       riwayatWaktuStatus: riwayatMentah?.map(
         (k, v) => MapEntry(k.toString(), DateTime.parse(v as String)),

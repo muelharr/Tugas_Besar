@@ -39,6 +39,12 @@ class LayananSinkronisasi {
     return _prosesOrderTertunda();
   }
 
+  Future<int> hitungYangTertunda() async {
+    final stok = await _repo?.hitungBelumTersinkron() ?? 0;
+    final order = await _orderCache?.hitungOrderTertunda() ?? 0;
+    return stok + order;
+  }
+
   /// Mengirim seluruh data tertunda (antrean stok dan antrean order offline)
   /// secara berurutan ke layanan web [OrderApi].
   /// Mengembalikan total jumlah data yang berhasil disinkronkan.

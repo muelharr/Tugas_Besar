@@ -404,7 +404,13 @@ class _DetailPengirimanPageState extends State<DetailPengirimanPage> {
                 _baris('Kota Tujuan:', pengiriman.kotaTujuan),
                 _baris(
                   'Estimasi Tiba:',
-                  '-',
+                  pengiriman.estimasiHari == null
+                      ? '-'
+                      : _formatTanggalIndonesia(
+                          pengiriman.tanggalKirim.add(
+                            Duration(days: pengiriman.estimasiHari!),
+                          ),
+                        ),
                   showDivider:
                       pengiriman.kodeModa != null ||
                       pengiriman.ongkosKirim != null,

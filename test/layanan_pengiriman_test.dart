@@ -450,6 +450,7 @@ void main() {
         final semua = await tester.runAsync(() => repo.ambilSemua());
         expect(semua!.length, equals(1));
         expect(semua.first.kodeModa, equals('KA-CARGO'));
+        expect(semua.first.estimasiHari, 3);
         expect(semua.first.ongkosKirim, equals(hasilDipilih!.totalTarif));
       },
     );

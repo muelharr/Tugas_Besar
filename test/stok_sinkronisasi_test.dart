@@ -424,7 +424,9 @@ void main() {
         orderCache: cache,
       );
 
+      expect(await layanan.hitungYangTertunda(), 2);
       final totalBerhasil = await layanan.kirimYangTertunda();
+      expect(await layanan.hitungYangTertunda(), 0);
 
       expect(totalBerhasil, 2);
       expect(layanan.pesanGagalTerakhir, isNull);

@@ -382,7 +382,7 @@ class _DashboardPageState extends State<DashboardPage> {
             _KpiCardData(
               label: 'Stok Kritis',
               nilai: '${data.stokKritis}',
-              sublabel: 'Di bawah stok minimum',
+              sublabel: '<= stok minimum',
               ikon: Icons.warning_amber_rounded,
               warnaIkon: data.stokKritis > 0 ? warnaKritis : warnaAman,
               onTap: widget.onBukaStok,

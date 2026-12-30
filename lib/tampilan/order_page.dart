@@ -737,6 +737,7 @@ class _OrderPageState extends State<OrderPage> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'fab_order',
         onPressed: _sedangKirim ? null : _bukaFormOrder,
         icon: _sedangKirim
             ? const SizedBox(

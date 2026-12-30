@@ -12,12 +12,14 @@ class StokPage extends StatefulWidget {
   final StokRepository? repo;
   final LayananSinkronisasi? layananSinkronisasi;
   final Preferensi? preferensi;
+  final bool aktif;
 
   const StokPage({
     super.key,
     this.repo,
     this.layananSinkronisasi,
     this.preferensi,
+    this.aktif = true,
   });
 
   @override
@@ -61,6 +63,12 @@ class _StokPageState extends State<StokPage> {
   }
 
   @override
+  void didUpdateWidget(StokPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.aktif && !oldWidget.aktif) _muat();
+  }
+
+  @override
   void dispose() {
     _cariC.dispose();
     _apiInternal?.tutup();
@@ -78,7 +86,7 @@ class _StokPageState extends State<StokPage> {
         kodeGudang: _gudang,
         kataKunci: _cariC.text,
       );
-      final belumTersinkron = await _repo.hitungBelumTersinkron();
+      final belumTersinkron = await _layananSinkron.hitungYangTertunda();
       if (!mounted) return;
       setState(() {
         _daftar = data;
@@ -119,8 +127,8 @@ class _StokPageState extends State<StokPage> {
     setState(() => _sedangSinkron = true);
     try {
       final berhasil = await _layananSinkron.kirimYangTertunda();
-      final sisa = await _repo.hitungBelumTersinkron();
       await _muat();
+      final sisa = _jumlahBelumTersinkron;
       if (!mounted) return;
 
       final pesanGagal = _layananSinkron.pesanGagalTerakhir;
@@ -604,6 +612,7 @@ class _StokPageState extends State<StokPage> {
         ],
       ),
       floatingActionButton: FloatingActionButton(
+        heroTag: 'fab_stok',
         onPressed: _bukaFormulir,
         child: const Icon(Icons.add),
       ),
